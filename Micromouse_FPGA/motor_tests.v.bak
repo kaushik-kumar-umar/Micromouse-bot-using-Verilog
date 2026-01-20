@@ -1,0 +1,63 @@
+module motor_tests (
+    input  wire clk,      // 50 MHz clock
+    input  wire rst_n,    // Active-low reset
+    output wire ENA,      // PWM to Motor A
+    output reg  IN1,
+    output reg  IN2,
+    output wire ENB,      // PWM to Motor B
+    output reg  IN3,
+    output reg  IN4
+);
+
+    //-------------------------------------------------
+    // Internal signals
+    //-------------------------------------------------
+    reg [12:0] duty_left;
+    reg [12:0] duty_right;
+    reg [31:0] delay_counter;
+
+    wire rst = 1'b0;
+
+    //-------------------------------------------------
+    // PWM Instances
+    //-------------------------------------------------
+    pwm_gen pwm_left (
+        .clk(clk),
+        .rst(rst),
+        .duty(duty_left),
+        .pwm_out(ENA)
+    );
+
+    pwm_gen pwm_right (
+        .clk(clk),
+        .rst(rst),
+        .duty(duty_right),
+        .pwm_out(ENB)
+    );
+
+    //-------------------------------------------------
+    // Motor Control Logic
+    //-------------------------------------------------
+    always @(posedge clk or posedge rst) begin
+        if (rst) begin
+            delay_counter <= 0;
+            duty_left  <= 0;
+            duty_right <= 0;
+
+            IN1 <= 0; IN2 <= 0;
+            IN3 <= 0; IN4 <= 0;
+
+        end else begin
+            delay_counter <= delay_counter + 1;
+
+            // Speed tuning
+            duty_right <= 4755;   // faster motor
+            duty_left  <= 4650;   // slower motor boosted
+
+            // Forward direction
+            IN1 <= 0;  IN2 <= 1;
+            IN3 <= 1;  IN4 <= 0;
+        end
+    end
+
+endmodule
